@@ -1,7 +1,6 @@
-
-'use client'
+"use client";
 import React, { useState, useEffect } from "react";
-import { Trophy, Timer, Repeat } from "lucide-react";
+import { Trophy, Timer, Repeat, Play } from "lucide-react";
 
 const Flip = () => {
   const [selectedItems, setSelectedItems] = useState([]);
@@ -9,6 +8,7 @@ const Flip = () => {
   const [moves, setMoves] = useState(0);
   const [gameComplete, setGameComplete] = useState(false);
   const [timeElapsed, setTimeElapsed] = useState(0);
+  const [gameStarted, setGameStarted] = useState(false);
 
   const grid = [
     { icon: "🚈", id: 100 },
@@ -27,16 +27,24 @@ const Flip = () => {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!gameComplete) {
-        setTimeElapsed(prev => prev + 1);
+      if (gameStarted && !gameComplete) {
+        setTimeElapsed((prev) => prev + 1);
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameComplete]);
+  }, [gameStarted, gameComplete]);
 
   const handleClick = (iconIndex) => {
-    if (selectedItems.length < 2 && !selectedItems.includes(iconIndex) && !matched.includes(grid[iconIndex].id)) {
+    if (!gameStarted) {
+      setGameStarted(true);
+    }
+
+    if (
+      selectedItems.length < 2 &&
+      !selectedItems.includes(iconIndex) &&
+      !matched.includes(grid[iconIndex].id)
+    ) {
       setSelectedItems([...selectedItems, iconIndex]);
     }
   };
@@ -47,11 +55,16 @@ const Flip = () => {
     setMoves(0);
     setTimeElapsed(0);
     setGameComplete(false);
+    setGameStarted(false);
+  };
+
+  const startGame = () => {
+    setGameStarted(true);
   };
 
   useEffect(() => {
     if (selectedItems.length === 2) {
-      setMoves(prev => prev + 1);
+      setMoves((prev) => prev + 1);
       const [iconOneIndex, iconTwoIndex] = selectedItems;
       const iconOneId = grid[iconOneIndex].id;
       const iconTwoId = grid[iconTwoIndex].id;
@@ -76,7 +89,7 @@ const Flip = () => {
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
   return (
@@ -91,7 +104,7 @@ const Flip = () => {
             <Trophy className="w-5 h-5" />
             <span>Moves: {moves}</span>
           </div>
-          <button 
+          <button
             onClick={resetGame}
             className="flex items-center space-x-1 px-3 py-1 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors"
           >
@@ -100,21 +113,48 @@ const Flip = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 p-3 bg-white/5 rounded-xl">
+        {!gameStarted && (
+          <div className="text-center mb-6">
+            <button
+              onClick={startGame}
+              className="flex items-center space-x-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-500 transition-colors mx-auto"
+            >
+              <Play className="w-5 h-5" />
+              <span>Play Game</span>
+            </button>
+          </div>
+        )}
+
+        <div
+          className={`grid grid-cols-3 gap-3 p-3 bg-white/5 rounded-xl ${
+            !gameStarted ? "opacity-50" : ""
+          }`}
+        >
           {grid.map((icons, idx) => (
             <div
               onClick={() => handleClick(idx)}
               key={idx}
               className={`
-                w-20 h-20 flex justify-center items-center rounded-xl cursor-pointer
+                w-20 h-20 flex justify-center items-center rounded-xl cursor-pointer border border-black
                 transition-all duration-300 transform hover:scale-105
-                ${matched.includes(icons.id) ? 'bg-green-500' : 'bg-purple-700'}
-                ${selectedItems.includes(idx) ? 'bg-purple-500' : ''}
-                ${matched.includes(icons.id) || selectedItems.includes(idx) ? 'rotate-0' : 'rotate-180'}
+                ${matched.includes(icons.id) ? "bg-green-500" : "bg-purple-800"}
+                ${selectedItems.includes(idx) ? "bg-purple-500" : ""}
+                ${
+                  matched.includes(icons.id) || selectedItems.includes(idx)
+                    ? "rotate-0"
+                    : "rotate-180"
+                }
               `}
             >
-              <span className={`text-3xl transition-all duration-300 ${matched.includes(icons.id) || selectedItems.includes(idx) ? 'scale-100' : 'scale-0'}`}>
-                {(selectedItems.includes(idx) || matched.includes(icons.id)) && icons.icon}
+              <span
+                className={`text-3xl transition-all duration-300 ${
+                  matched.includes(icons.id) || selectedItems.includes(idx)
+                    ? "scale-100"
+                    : "scale-0"
+                }`}
+              >
+                {(selectedItems.includes(idx) || matched.includes(icons.id)) &&
+                  icons.icon}
               </span>
             </div>
           ))}
@@ -123,7 +163,10 @@ const Flip = () => {
         {gameComplete && (
           <div className="mt-6 text-center text-white">
             <h2 className="text-2xl font-bold mb-2">🎉 Congratulations! 🎉</h2>
-            <p>You completed the game in {moves} moves and {formatTime(timeElapsed)}!</p>
+            <p>
+              You completed the game in {moves} moves and{" "}
+              {formatTime(timeElapsed)}!
+            </p>
           </div>
         )}
       </div>
